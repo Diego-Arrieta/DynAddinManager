@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>DynAddinManager.Core</RootNamespace>
+    <AssemblyName>DynAddinManager.Core</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Core shadow-copying, collectible AssemblyLoadContext, API signature hashing, package manifest, and file-watcher engine for DynAddinManager.</Description>
+  </PropertyGroup>
+
+</Project>

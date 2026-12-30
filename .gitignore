@@ -1,0 +1,14 @@
+# Build outputs
+bin/
+obj/
+artifacts/
+*.user
+*.suo
+*.cache
+.vs/
+.vscode/
+.idea/
+TestResults/
+*.trx
+*.coverage
+*.log

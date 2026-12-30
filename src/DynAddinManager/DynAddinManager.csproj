@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>DynAddinManager</RootNamespace>
+    <AssemblyName>DynAddinManager</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>CadAddinManager-style hot-reload ViewExtension for Dynamo 3.x supporting ZeroTouch, NodeModel, and ViewExtension DLLs and packages.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DynamoVisualProgramming.WpfUILibrary" Version="3.0.4.7905">
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+    <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.13" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DynAddinManager.Core\DynAddinManager.Core.csproj" />
+  </ItemGroup>
+
+  <Target Name="StagePackage" AfterTargets="Build" Condition="'$(SkipStage)' != 'true'">
+    <PropertyGroup>
+      <PackageRoot>$(MSBuildThisFileDirectory)..\..\artifacts\DynAddinManager</PackageRoot>
+    </PropertyGroup>
+    <RemoveDir Directories="$(PackageRoot)" />
+    <MakeDir Directories="$(PackageRoot)\bin;$(PackageRoot)\extra" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\..\package\pkg.json" DestinationFiles="$(PackageRoot)\pkg.json" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\..\package\DynAddinManager_ViewExtensionDefinition.xml" DestinationFiles="$(PackageRoot)\extra\DynAddinManager_ViewExtensionDefinition.xml" />
+    <ItemGroup>
+      <PackageBinFiles Include="$(TargetDir)DynAddinManager.dll;$(TargetDir)DynAddinManager.Core.dll;$(TargetDir)0Harmony.dll" />
+      <PackagePdbFiles Include="$(TargetDir)DynAddinManager.pdb;$(TargetDir)DynAddinManager.Core.pdb"
+                       Condition="'$(Configuration)' == 'Debug'" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PackageBinFiles)" DestinationFolder="$(PackageRoot)\bin" SkipUnchangedFiles="false" />
+    <Copy SourceFiles="@(PackagePdbFiles)" DestinationFolder="$(PackageRoot)\bin" Condition="'$(Configuration)' == 'Debug' and Exists('%(FullPath)')" SkipUnchangedFiles="false" />
+  </Target>
+
+</Project>

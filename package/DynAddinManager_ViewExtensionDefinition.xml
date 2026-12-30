@@ -1,0 +1,4 @@
+<ViewExtensionDefinition>
+  <AssemblyPath>..\bin\DynAddinManager.dll</AssemblyPath>
+  <TypeName>DynAddinManager.Extension.DynAddinManagerViewExtension</TypeName>
+</ViewExtensionDefinition>

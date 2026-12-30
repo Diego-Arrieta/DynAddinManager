@@ -1,0 +1,26 @@
+{
+  "license": "MIT",
+  "file_hash": null,
+  "name": "DynAddinManager",
+  "version": "0.1.0",
+  "description": "CadAddinManager-style hot-reload manager for Dynamo 3.x (ZeroTouch, NodeModel, and ViewExtension DLLs/packages) using collectible AssemblyLoadContexts and shadow copying.",
+  "group": "Developer Tools",
+  "keywords": [
+    "hot-reload",
+    "developer",
+    "addin-manager",
+    "zerotouch",
+    "nodemodel",
+    "viewextension",
+    "dynamo"
+  ],
+  "dependencies": [],
+  "contents": "ViewExtension providing dynamic hot reload without restarting Dynamo or its host (Civil 3D / Revit / Sandbox).",
+  "engine_version": "3.0.0",
+  "engine": "dynamo",
+  "engine_metadata": "",
+  "site_url": "https://github.com/Diego-Arrieta/DynAddinManager",
+  "repository_url": "https://github.com/Diego-Arrieta/DynAddinManager",
+  "contains_binaries": true,
+  "node_libraries": []
+}

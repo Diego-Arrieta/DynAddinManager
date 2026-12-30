@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DynAddinManager.Core/DynAddinManager.Core.csproj" />
+    <Project Path="src/DynAddinManager/DynAddinManager.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DynAddinManager.Tests/DynAddinManager.Tests.csproj" />
+  </Folder>
+</Solution>
