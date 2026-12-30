@@ -3,13 +3,13 @@
     Builds DynAddinManager in Release mode and packages artifacts\DynAddinManager into a release ZIP
     ready to unzip into any Dynamo 3.x packages directory.
 .PARAMETER Version
-    Version string embedded in the ZIP filename. Default: 0.1.0.
+    Version string embedded in the ZIP filename. Default: 0.2.0.
 .PARAMETER SkipBuild
     Skip dotnet build and package the existing artifacts\DynAddinManager folder.
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.1.0",
+    [string]$Version = "0.2.0",
     [switch]$SkipBuild
 )
 

@@ -2,7 +2,7 @@
   "license": "MIT",
   "file_hash": null,
   "name": "DynAddinManager",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "CadAddinManager-style hot-reload manager for Dynamo 3.x (ZeroTouch, NodeModel, and ViewExtension DLLs/packages) using collectible AssemblyLoadContexts and shadow copying.",
   "group": "Developer Tools",
   "keywords": [

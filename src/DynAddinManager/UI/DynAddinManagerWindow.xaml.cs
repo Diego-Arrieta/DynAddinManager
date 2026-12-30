@@ -1,11 +1,12 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Win32;
 
 namespace DynAddinManager.UI;
 
 /// <summary>
-/// Floating CadAddinManager-style window hosting the DynAddinManager controls.
+/// Floating CadAddinManager-style window for DynAddinManager.
 /// </summary>
 public partial class DynAddinManagerWindow : Window
 {
@@ -63,9 +64,12 @@ public partial class DynAddinManagerWindow : Window
         }
     }
 
-    private async void OnReloadAllClick(object sender, RoutedEventArgs e)
+    private async void OnForceFullReloadClick(object sender, RoutedEventArgs e)
     {
-        await _viewModel.ReloadAllLoadedAsync();
+        if (_viewModel.SelectedTarget is not null)
+        {
+            await _viewModel.ReloadTargetAsync(_viewModel.SelectedTarget, forceRunGraph: false, overrideForceFull: true);
+        }
     }
 
     private async void OnUnloadClick(object sender, RoutedEventArgs e)
@@ -84,31 +88,101 @@ public partial class DynAddinManagerWindow : Window
         }
     }
 
-    private async void OnCheckGcClick(object sender, RoutedEventArgs e)
+    private async void OnClearClick(object sender, RoutedEventArgs e)
     {
-        await _viewModel.CheckGcAsync();
+        await _viewModel.ClearTempCacheAndCheckGcAsync();
     }
 
-    private void OnCopyLogClick(object sender, RoutedEventArgs e)
+    private void OnOpenLocationClick(object sender, RoutedEventArgs e)
     {
-        var text = _viewModel.ExportLogsText();
-        if (!string.IsNullOrEmpty(text))
+        _viewModel.OpenSelectedLocation();
+    }
+
+    private void OnHelpClick(object sender, RoutedEventArgs e)
+    {
+        _viewModel.OpenHelp();
+    }
+
+    private void OnTreeSelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+    {
+        if (e.NewValue is TargetTreeNode node)
         {
-            Clipboard.SetText(text);
+            _viewModel.SelectedTarget = node.Owner;
         }
     }
 
-    private void OnClearLogClick(object sender, RoutedEventArgs e)
+    private async void OnTreeItemDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        _viewModel.ClearLogs();
+        if (sender is TreeViewItem item && item.IsSelected && item.DataContext is TargetTreeNode node)
+        {
+            _viewModel.SelectedTarget = node.Owner;
+            await _viewModel.ReloadTargetAsync(node.Owner, forceRunGraph: true);
+            e.Handled = true;
+        }
     }
 
-    private async void OnWindowKeyDown(object sender, KeyEventArgs e)
+    private void OnSearchKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.F5 && _viewModel.SelectedTarget is not null)
+        if (e.Key == Key.Down)
+        {
+            var tree = _viewModel.SelectedTabIndex == 1 ? TreeNodeModel : TreeZeroTouch;
+            tree.Focus();
+            if (tree.Items.Count > 0 && tree.ItemContainerGenerator.ContainerFromIndex(0) is TreeViewItem first)
+            {
+                first.IsSelected = true;
+                first.Focus();
+            }
+
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter && _viewModel.SelectedTarget is not null)
+        {
+            _ = _viewModel.ReloadTargetAsync(_viewModel.SelectedTarget, forceRunGraph: true);
+            e.Handled = true;
+        }
+    }
+
+    private async void OnTreeKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && _viewModel.SelectedTarget is not null)
+        {
+            await _viewModel.ReloadTargetAsync(_viewModel.SelectedTarget, forceRunGraph: true);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Up && sender is TreeView tree && tree.Items.Count > 0)
+        {
+            if (tree.ItemContainerGenerator.ContainerFromIndex(0) is TreeViewItem first && first.IsSelected)
+            {
+                TbxSearch.Focus();
+                TbxSearch.SelectAll();
+                e.Handled = true;
+            }
+        }
+    }
+
+    private async void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            Close();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F1)
+        {
+            _viewModel.OpenHelp();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F5 && _viewModel.SelectedTarget is not null)
         {
             var forceRun = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
             await _viewModel.ReloadTargetAsync(_viewModel.SelectedTarget, forceRun);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Delete &&
+                 !TbxSearch.IsKeyboardFocusWithin &&
+                 _viewModel.SelectedTarget is not null)
+        {
+            await _viewModel.RemoveTargetAsync(_viewModel.SelectedTarget);
             e.Handled = true;
         }
     }

@@ -1,0 +1,53 @@
+<UserControl x:Class="DynAddinManager.UI.LogControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="White">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="#F4F7FA" BorderBrush="#D0D7DE" BorderThickness="0,0,0,1" Padding="4,3">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                    <Button Content="Clear" Padding="8,2" Margin="0,0,4,0" BorderBrush="SteelBlue" Foreground="SteelBlue" Click="OnClearClick" />
+                    <Button Content="Copy" Padding="8,2" Margin="0,0,4,0" BorderBrush="SteelBlue" Foreground="SteelBlue" Click="OnCopyClick" />
+                    <Button Content="Check GC" Padding="8,2" Margin="0,0,4,0" BorderBrush="SteelBlue" Foreground="SteelBlue" Click="OnCheckGcClick" />
+                </StackPanel>
+                <CheckBox x:Name="ChkAutoScroll" DockPanel.Dock="Right" Content="Auto-Scroll" IsChecked="True"
+                          VerticalAlignment="Center" FontSize="11" Foreground="#333333" Margin="4,0,2,0" />
+            </DockPanel>
+        </Border>
+
+        <ListBox x:Name="LogListBox"
+                 Grid.Row="1"
+                 ItemsSource="{Binding Logs}"
+                 BorderThickness="0"
+                 Background="White"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock x:Name="LogText"
+                               FontFamily="Consolas"
+                               FontSize="11"
+                               Foreground="#222222"
+                               Text="{Binding DisplayLine, Mode=OneWay}"
+                               TextWrapping="Wrap">
+                        <TextBlock.ToolTip>
+                            <TextBlock Text="{Binding ExceptionDetail}" FontFamily="Consolas" FontSize="10.5" MaxWidth="680" TextWrapping="Wrap" />
+                        </TextBlock.ToolTip>
+                    </TextBlock>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Level}" Value="Warning">
+                            <Setter TargetName="LogText" Property="Foreground" Value="#B06D00" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Level}" Value="Error">
+                            <Setter TargetName="LogText" Property="Foreground" Value="#B00020" />
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </Grid>
+</UserControl>

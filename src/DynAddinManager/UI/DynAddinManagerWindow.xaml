@@ -1,277 +1,275 @@
 <Window x:Class="DynAddinManager.UI.DynAddinManagerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="DynAddinManager — Dynamo 3.x Hot Reload"
-        Width="980"
-        Height="640"
-        MinWidth="760"
-        MinHeight="480"
-        Background="#1E1E1E"
-        Foreground="#E6E6E6"
+        xmlns:ui="clr-namespace:DynAddinManager.UI"
+        Title="Dynamo Add-In Manager"
+        Width="440"
+        Height="620"
+        MinWidth="400"
+        MinHeight="460"
+        Background="#F0F0F0"
         WindowStartupLocation="CenterOwner"
-        KeyDown="OnWindowKeyDown">
+        FocusManager.FocusedElement="{x:Reference TbxSearch}"
+        PreviewKeyDown="OnWindowPreviewKeyDown">
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
-        <Style TargetType="Button">
-            <Setter Property="Background" Value="#2D2D30" />
-            <Setter Property="Foreground" Value="#F0F0F0" />
-            <Setter Property="BorderBrush" Value="#46464A" />
+        <VisualBrush x:Key="SearchWatermark"
+                     AlignmentX="Left"
+                     AlignmentY="Center"
+                     Stretch="None"
+                     TileMode="None">
+            <VisualBrush.Visual>
+                <TextBlock Margin="6,0" Foreground="DimGray" Text="Search..." FontSize="12" />
+            </VisualBrush.Visual>
+        </VisualBrush>
+
+        <Style x:Key="SteelButton" TargetType="Button">
+            <Setter Property="Foreground" Value="SteelBlue" />
+            <Setter Property="BorderBrush" Value="SteelBlue" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="10,5" />
-            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Background" Value="#FAFAFA" />
+            <Setter Property="Padding" Value="6,3" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="3"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#3E3E42" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#007ACC" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.45" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#E6F0F8" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#CCE0F0" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.45" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
-        <Style TargetType="CheckBox">
-            <Setter Property="Foreground" Value="#D8D8D8" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Margin" Value="0,0,10,0" />
-            <Setter Property="FontSize" Value="11.5" />
+        <ContextMenu x:Key="TreeContextMenu">
+            <MenuItem Header="Load DLL..." Click="OnAddDllClick" />
+            <MenuItem Header="Load Package Folder..." Click="OnAddPackageClick" />
+            <Separator />
+            <MenuItem Header="Reload" InputGestureText="F5" Click="OnReloadClick" />
+            <MenuItem Header="Reload &amp; Run" InputGestureText="Enter" Click="OnReloadAndRunClick" />
+            <MenuItem Header="Force Full Reload" Click="OnForceFullReloadClick" />
+            <MenuItem Header="Unload" Click="OnUnloadClick" />
+            <MenuItem Header="Remove" InputGestureText="Del" Click="OnRemoveClick" />
+            <Separator />
+            <MenuItem Header="Open Assembly Location" Click="OnOpenLocationClick" />
+            <Separator />
+            <MenuItem Header="Watch (Auto-Reload)" IsCheckable="True"
+                      IsChecked="{Binding PlacementTarget.DataContext.SelectedTarget.WatchEnabled, RelativeSource={RelativeSource AncestorType=ContextMenu}, Mode=TwoWay}" />
+            <MenuItem Header="Auto-Run on Reload" IsCheckable="True"
+                      IsChecked="{Binding PlacementTarget.DataContext.SelectedTarget.AutoRunOnReload, RelativeSource={RelativeSource AncestorType=ContextMenu}, Mode=TwoWay}" />
+            <MenuItem Header="Load on Startup" IsCheckable="True"
+                      IsChecked="{Binding PlacementTarget.DataContext.SelectedTarget.LoadOnStartup, RelativeSource={RelativeSource AncestorType=ContextMenu}, Mode=TwoWay}" />
+        </ContextMenu>
+
+        <HierarchicalDataTemplate x:Key="TargetTreeTemplate" DataType="{x:Type ui:TargetTreeNode}" ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal" Margin="1,1">
+                <CheckBox VerticalAlignment="Center"
+                          Focusable="False"
+                          Margin="0,0,4,0"
+                          ToolTip="Watch (Auto-Reload)"
+                          IsChecked="{Binding Owner.WatchEnabled, Mode=TwoWay}"
+                          Visibility="{Binding IsTargetRoot, Converter={StaticResource BoolToVis}}" />
+                <TextBlock Text="{Binding Label}" ToolTip="{Binding TooltipText}" VerticalAlignment="Center" />
+            </StackPanel>
+        </HierarchicalDataTemplate>
+
+        <Style x:Key="TargetTreeItemStyle" TargetType="{x:Type TreeViewItem}">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+            <Setter Property="KeyboardNavigation.AcceptsReturn" Value="True" />
+            <EventSetter Event="MouseDoubleClick" Handler="OnTreeItemDoubleClick" />
         </Style>
     </Window.Resources>
 
-    <Grid Margin="10">
+    <Grid Margin="4">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="32" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="5" />
-            <RowDefinition Height="170" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="142" />
         </Grid.RowDefinitions>
 
-        <!-- Toolbar -->
-        <Border Grid.Row="0" Background="#252526" BorderBrush="#3C3C3C" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,0,0,8">
-            <DockPanel LastChildFill="False">
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                    <Button Content="Add DLL..." Click="OnAddDllClick" />
-                    <Button Content="Add Package..." Click="OnAddPackageClick" />
-                    <Rectangle Width="1" Fill="#46464A" Margin="4,2,10,2" />
-                    <Button Content="Reload (F5)" Click="OnReloadClick" Background="#0E639C" BorderBrush="#1177BB"
-                            IsEnabled="{Binding HasSelectedTarget}" />
-                    <Button Content="Reload &amp; Run (Ctrl+F5)" Click="OnReloadAndRunClick"
-                            IsEnabled="{Binding HasSelectedTarget}" />
-                    <Button Content="Reload All" Click="OnReloadAllClick" />
-                    <Rectangle Width="1" Fill="#46464A" Margin="4,2,10,2" />
-                    <Button Content="Unload" Click="OnUnloadClick" IsEnabled="{Binding HasSelectedTarget}" />
-                    <Button Content="Remove" Click="OnRemoveClick" IsEnabled="{Binding HasSelectedTarget}" />
-                </StackPanel>
-
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                    <CheckBox Content="Force Full Reload" IsChecked="{Binding ForceFullReload}" />
-                    <Button Content="Check GC" Click="OnCheckGcClick" Margin="0" />
-                </StackPanel>
-            </DockPanel>
-        </Border>
-
-        <!-- Main Split View -->
-        <Grid Grid.Row="1">
+        <!-- Row 0: Search + Help (CadAddinManager header bar) -->
+        <Grid Grid.Row="0" Margin="0,0,0,3">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="430" MinWidth="280" />
-                <ColumnDefinition Width="6" />
-                <ColumnDefinition Width="*" MinWidth="300" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="55" />
             </Grid.ColumnDefinitions>
 
-            <!-- Target List -->
-            <Border Grid.Column="0" Background="#252526" BorderBrush="#3C3C3C" BorderThickness="1" CornerRadius="4" Padding="6">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="MANAGED TARGETS" FontSize="11" FontWeight="SemiBold"
-                               Foreground="#9E9E9E" Margin="4,2,0,6" />
-                    <ListBox ItemsSource="{Binding Targets}"
-                             SelectedItem="{Binding SelectedTarget}"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                <Setter Property="Padding" Value="0" />
-                                <Setter Property="Margin" Value="0,0,0,4" />
-                                <Setter Property="Background" Value="#2D2D30" />
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ListBoxItem">
-                                            <Border x:Name="Card" Background="{TemplateBinding Background}"
-                                                    BorderBrush="#3F3F46" BorderThickness="1" CornerRadius="3" Padding="8,6">
-                                                <ContentPresenter />
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsSelected" Value="True">
-                                                    <Setter TargetName="Card" Property="Background" Value="#094771" />
-                                                    <Setter TargetName="Card" Property="BorderBrush" Value="#007ACC" />
-                                                </Trigger>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Card" Property="BorderBrush" Value="#68686E" />
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel>
-                                    <DockPanel LastChildFill="True">
-                                        <Border DockPanel.Dock="Right" x:Name="StatusPill" CornerRadius="3" Padding="6,1" Background="#3E3E42" Margin="6,0,0,0">
-                                            <TextBlock Text="{Binding StatusBadge}" FontSize="10.5" FontWeight="SemiBold" Foreground="#F0F0F0" />
-                                        </Border>
-                                        <Border DockPanel.Dock="Left" CornerRadius="2" Padding="4,1" Background="#3A3D41" Margin="0,0,6,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding KindBadge}" FontSize="9.5" FontWeight="Bold" Foreground="#89D185" />
-                                        </Border>
-                                        <TextBlock Text="{Binding DisplayName}" FontSize="12.5" FontWeight="SemiBold"
-                                                   Foreground="#F0F0F0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <TextBlock Text="{Binding SourcePath}" FontSize="10.5" Foreground="#A0A0A0"
-                                               TextTrimming="CharacterEllipsis" Margin="0,2,0,4" ToolTip="{Binding SourcePath}" />
-                                    <StackPanel Orientation="Horizontal">
-                                        <CheckBox Content="Watch" IsChecked="{Binding WatchEnabled}" />
-                                        <CheckBox Content="Auto-Run" IsChecked="{Binding AutoRunOnReload}" />
-                                        <CheckBox Content="Startup" IsChecked="{Binding LoadOnStartup}" />
-                                    </StackPanel>
-                                </StackPanel>
-                                <DataTemplate.Triggers>
-                                    <DataTrigger Binding="{Binding StatusKind}" Value="loaded">
-                                        <Setter TargetName="StatusPill" Property="Background" Value="#2D6A4F" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding StatusKind}" Value="conflict">
-                                        <Setter TargetName="StatusPill" Property="Background" Value="#9E2A2B" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding StatusKind}" Value="error">
-                                        <Setter TargetName="StatusPill" Property="Background" Value="#B23A48" />
-                                    </DataTrigger>
-                                </DataTemplate.Triggers>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </DockPanel>
-            </Border>
+            <TextBox x:Name="TbxSearch"
+                     Grid.Column="0"
+                     Height="24"
+                     Margin="1,0,5,0"
+                     VerticalContentAlignment="Center"
+                     BorderBrush="#FFAFAFAF"
+                     BorderThickness="1"
+                     Padding="4,0"
+                     PreviewKeyDown="OnSearchKeyDown"
+                     Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                <TextBox.Style>
+                    <Style TargetType="TextBox">
+                        <Setter Property="Background" Value="White" />
+                        <Style.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter Property="Background" Value="{StaticResource SearchWatermark}" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBox.Style>
+            </TextBox>
 
-            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="Transparent" />
-
-            <!-- Details & Discovered Nodes -->
-            <Border Grid.Column="2" Background="#252526" BorderBrush="#3C3C3C" BorderThickness="1" CornerRadius="4" Padding="10">
-                <DockPanel DataContext="{Binding SelectedTarget}">
-                    <!-- Conflict Banner -->
-                    <Border DockPanel.Dock="Top"
-                            Visibility="{Binding HasConflicts, Converter={StaticResource BoolToVis}}"
-                            Background="#5A1D1D" BorderBrush="#BE1100" BorderThickness="1" CornerRadius="3" Padding="8" Margin="0,0,0,8">
-                        <TextBlock Text="{Binding DefaultAlcConflictText}" TextWrapping="Wrap" Foreground="#FFCCCC" FontSize="11.5" />
-                    </Border>
-
-                    <!-- Metadata Grid -->
-                    <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="110" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Source Path:" Foreground="#9E9E9E" FontSize="11.5" Margin="0,0,0,3" />
-                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SourcePath}" Foreground="#E6E6E6" FontSize="11.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourcePath}" />
-
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Shadow Dir:" Foreground="#9E9E9E" FontSize="11.5" Margin="0,0,0,3" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ShadowDirectory}" Foreground="#C8C8C8" FontSize="11.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding ShadowDirectory}" />
-
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Last Loaded:" Foreground="#9E9E9E" FontSize="11.5" Margin="0,0,0,3" />
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding LoadedAtText}" Foreground="#E6E6E6" FontSize="11.5" />
-
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Last Reload:" Foreground="#9E9E9E" FontSize="11.5" Margin="0,0,0,3" />
-                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding LastReloadKind}" Foreground="#E6E6E6" FontSize="11.5" />
-
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="ALC GC Status:" Foreground="#9E9E9E" FontSize="11.5" />
-                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding GcSummary}" Foreground="#9CDCFE" FontSize="11.5" />
-                    </Grid>
-
-                    <TextBlock DockPanel.Dock="Top" Text="DISCOVERED ASSEMBLIES &amp; NODES" FontSize="11" FontWeight="SemiBold"
-                               Foreground="#9E9E9E" Margin="0,2,0,4" />
-
-                    <TreeView ItemsSource="{Binding Assemblies}" Background="#1E1E1E" BorderBrush="#3C3C3C" BorderThickness="1">
-                        <TreeView.ItemTemplate>
-                            <HierarchicalDataTemplate ItemsSource="{Binding Children}">
-                                <TextBlock Text="{Binding Label}" Foreground="#DCDCDC" FontSize="11.5" ToolTip="{Binding TooltipText}" />
-                            </HierarchicalDataTemplate>
-                        </TreeView.ItemTemplate>
-                    </TreeView>
-                </DockPanel>
-            </Border>
+            <Button Grid.Column="1"
+                    Height="24"
+                    Margin="0,0,1,0"
+                    Content="Help"
+                    ToolTip="Open documentation (F1)"
+                    Style="{StaticResource SteelButton}"
+                    Click="OnHelpClick" />
         </Grid>
 
-        <GridSplitter Grid.Row="2" Height="5" HorizontalAlignment="Stretch" Background="Transparent" />
+        <!-- Row 1: TabControl (ZeroTouch / NodeModel & Ext / Listener) -->
+        <TabControl x:Name="MainTabControl"
+                    Grid.Row="1"
+                    Background="White"
+                    SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+            <TabItem Header="ZeroTouch" FontSize="13" Foreground="SteelBlue">
+                <TreeView x:Name="TreeZeroTouch"
+                          FontSize="12"
+                          BorderThickness="0"
+                          ItemsSource="{Binding ZeroTouchTree}"
+                          ItemTemplate="{StaticResource TargetTreeTemplate}"
+                          ItemContainerStyle="{StaticResource TargetTreeItemStyle}"
+                          ContextMenu="{StaticResource TreeContextMenu}"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                          SelectedItemChanged="OnTreeSelectedItemChanged"
+                          PreviewKeyDown="OnTreeKeyDown" />
+            </TabItem>
 
-        <!-- Diagnostic Console -->
-        <Border Grid.Row="3" Background="#1B1B1C" BorderBrush="#3C3C3C" BorderThickness="1" CornerRadius="4" Padding="6">
-            <DockPanel>
-                <DockPanel DockPanel.Dock="Top" Margin="2,0,0,4">
-                    <TextBlock Text="DIAGNOSTIC LOG" FontSize="11" FontWeight="SemiBold" Foreground="#9E9E9E" VerticalAlignment="Center" />
-                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                        <Button Content="Copy Log" Padding="8,2" Click="OnCopyLogClick" />
-                        <Button Content="Clear" Padding="8,2" Margin="0" Click="OnClearLogClick" />
-                    </StackPanel>
-                </DockPanel>
+            <TabItem Header="NodeModel / Ext" FontSize="13" Foreground="SteelBlue">
+                <TreeView x:Name="TreeNodeModel"
+                          FontSize="12"
+                          BorderThickness="0"
+                          ItemsSource="{Binding NodeModelTree}"
+                          ItemTemplate="{StaticResource TargetTreeTemplate}"
+                          ItemContainerStyle="{StaticResource TargetTreeItemStyle}"
+                          ContextMenu="{StaticResource TreeContextMenu}"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                          SelectedItemChanged="OnTreeSelectedItemChanged"
+                          PreviewKeyDown="OnTreeKeyDown" />
+            </TabItem>
 
-                <ListBox ItemsSource="{Binding Logs}" Background="Transparent" BorderThickness="0"
-                         ScrollViewer.HorizontalScrollBarVisibility="Auto">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock x:Name="LogText" FontFamily="Consolas" FontSize="11" Foreground="#CCCCCC"
-                                       Text="{Binding DisplayLine, Mode=OneWay}" TextWrapping="Wrap">
-                                <TextBlock.ToolTip>
-                                    <TextBlock Text="{Binding ExceptionDetail}" FontFamily="Consolas" FontSize="10.5" MaxWidth="700" TextWrapping="Wrap" />
-                                </TextBlock.ToolTip>
-                            </TextBlock>
-                            <DataTemplate.Triggers>
-                                <DataTrigger Binding="{Binding Level}" Value="Warning">
-                                    <Setter TargetName="LogText" Property="Foreground" Value="#E9C46A" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding Level}" Value="Error">
-                                    <Setter TargetName="LogText" Property="Foreground" Value="#F28482" />
-                                </DataTrigger>
-                            </DataTemplate.Triggers>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+            <TabItem Header="Listener"
+                     FontSize="13"
+                     Foreground="SteelBlue"
+                     ToolTip="Live Trace, Debug, and DynAddinManager diagnostics">
+                <ui:LogControl x:Name="ListenerLogControl" />
+            </TabItem>
+        </TabControl>
+
+        <!-- Row 2: Full-width Reload & Run button + status strip -->
+        <StackPanel Grid.Row="2" Margin="1,4,1,2">
+            <Button Content="Reload &amp; Run"
+                    Height="26"
+                    FontWeight="SemiBold"
+                    ToolTip="Hot-reload the selected target and run the active graph (Enter / Ctrl+F5)"
+                    Style="{StaticResource SteelButton}"
+                    IsEnabled="{Binding HasSelectedTarget}"
+                    Click="OnReloadAndRunClick" />
+            <DockPanel Margin="2,3,2,0">
+                <CheckBox DockPanel.Dock="Right"
+                          Content="Force Full Reload"
+                          FontSize="11"
+                          Foreground="#444444"
+                          VerticalAlignment="Center"
+                          IsChecked="{Binding ForceFullReload}" />
+                <TextBlock Text="{Binding StatusText}"
+                           FontSize="11"
+                           Foreground="#555555"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" />
             </DockPanel>
-        </Border>
+        </StackPanel>
 
-        <!-- Footer -->
-        <DockPanel Grid.Row="4" Margin="2,6,2,0">
-            <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="#B5B5B5" />
-            <TextBlock DockPanel.Dock="Right" Text="Shortcuts: Ctrl+Shift+M (Open)  |  Ctrl+Shift+R (Reload All)  |  F5 (Reload)  |  Ctrl+F5 (Reload &amp; Run)"
-                       FontSize="10.5" Foreground="#7A7A7A" />
-        </DockPanel>
+        <!-- Row 3: Target Info GroupBox + vertical SteelBlue action buttons -->
+        <Grid Grid.Row="3" Margin="1,2,1,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="92" />
+            </Grid.ColumnDefinitions>
+
+            <GroupBox Grid.Column="0" Header="Target Info:" Foreground="#333333" Margin="0,0,4,0">
+                <Grid Margin="4,2" DataContext="{Binding SelectedTarget}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourcePath}">
+                        <Run Text="Path: " Foreground="#666666" />
+                        <Run Text="{Binding SourcePath, Mode=OneWay}" />
+                    </TextBlock>
+
+                    <TextBlock Grid.Row="1" FontSize="11" Margin="0,2,0,0">
+                        <Run Text="Type: " Foreground="#666666" />
+                        <Run Text="{Binding KindText, Mode=OneWay}" />
+                        <Run Text="   |   Rev: " Foreground="#666666" />
+                        <Run Text="{Binding StatusBadge, Mode=OneWay}" FontWeight="SemiBold" />
+                    </TextBlock>
+
+                    <TextBlock Grid.Row="2" FontSize="11" Margin="0,2,0,0">
+                        <Run Text="Loaded: " Foreground="#666666" />
+                        <Run Text="{Binding LoadedAtText, Mode=OneWay}" />
+                    </TextBlock>
+
+                    <TextBlock Grid.Row="3" FontSize="11" Margin="0,2,0,0" Foreground="#1E5F8A">
+                        <Run Text="GC: " Foreground="#666666" />
+                        <Run Text="{Binding GcSummary, Mode=OneWay}" />
+                    </TextBlock>
+
+                    <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,5,0,0">
+                        <CheckBox Content="Watch" FontSize="11" Margin="0,0,8,0" IsChecked="{Binding WatchEnabled}" />
+                        <CheckBox Content="Auto-Run" FontSize="11" Margin="0,0,8,0" IsChecked="{Binding AutoRunOnReload}" />
+                        <CheckBox Content="Startup" FontSize="11" IsChecked="{Binding LoadOnStartup}" />
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="5"
+                               Text="{Binding DefaultAlcConflictText}"
+                               Foreground="#B00020"
+                               FontSize="10.5"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap"
+                               Margin="0,3,0,0"
+                               Visibility="{Binding HasConflicts, Converter={StaticResource BoolToVis}}" />
+                </Grid>
+            </GroupBox>
+
+            <StackPanel Grid.Column="1" VerticalAlignment="Top" Margin="2,10,0,0">
+                <Button Height="25" Margin="0,0,0,5" Content="Load DLL"
+                        ToolTip="Add and load a single ZeroTouch / NodeModel / ViewExtension DLL"
+                        Style="{StaticResource SteelButton}"
+                        Click="OnAddDllClick" />
+                <Button Height="25" Margin="0,0,0,5" Content="Load Pkg"
+                        ToolTip="Add and load a Dynamo package folder (pkg.json + bin\)"
+                        Style="{StaticResource SteelButton}"
+                        Click="OnAddPackageClick" />
+                <Button Height="25" Margin="0,0,0,5" Content="Remove"
+                        ToolTip="Unload and remove the selected target (Del)"
+                        Style="{StaticResource SteelButton}"
+                        IsEnabled="{Binding HasSelectedTarget}"
+                        Click="OnRemoveClick" />
+                <Button Height="25" Content="Clear"
+                        ToolTip="Clean temp shadow cache and run ALC GC check"
+                        Style="{StaticResource SteelButton}"
+                        Click="OnClearClick" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </Window>

@@ -65,6 +65,20 @@ public sealed class HotReloadOrchestrator : IDisposable
     /// <summary>Updates the debounce interval applied to new watchers.</summary>
     public void SetWatchDebounceMs(int debounceMs) => _watchDebounceMs = Math.Max(100, debounceMs);
 
+    /// <summary>Cleans up unlocked stale shadow-copy directories on disk.</summary>
+    public void CleanupStaleShadowCopies()
+    {
+        _shadowCopyManager.CleanupStaleDirectories();
+        EmitLog(DiagnosticLevel.Info, string.Empty, $"Cleaned unlocked temp shadow cache under '{_shadowCopyManager.BaseDirectory}'.");
+    }
+
+    /// <summary>Forwards an external diagnostic entry (such as captured <c>Trace</c>/<c>Debug</c> output) to listeners.</summary>
+    public void EmitExternalLog(DiagnosticLogEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        LogEmitted?.Invoke(entry);
+    }
+
     /// <summary>Gets or initializes the runtime state object for a target.</summary>
     public LoadedTargetState GetOrCreateState(Guid targetId)
     {
